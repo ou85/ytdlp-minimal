@@ -36,8 +36,8 @@ func main() {
 	})
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:  "YTDLP Minimal",
-		Width:  720,
-		Height: 560,
+		Width:  800,
+		Height: 600,
 	})
 	if err := app.Run(); err != nil {
 		log.Fatal(err)
