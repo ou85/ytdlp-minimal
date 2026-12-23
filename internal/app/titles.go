@@ -1,13 +1,10 @@
-package main
+package app
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"os"
 	"path/filepath"
-	"strings"
 	"time"
+	"ytdlp-minimal/internal/app/metadata"
 )
 
 const titleTimeout = 20 * time.Second
@@ -44,7 +41,7 @@ func (s *AppService) refreshTitleWork() {
 	ctx, cancel := context.WithTimeout(context.Background(), titleTimeout)
 	s.titleURL, s.cancelTitle = next, cancel
 	s.workers.Go(func() {
-		title := fetchTitle(ctx, filepath.Join(s.base, "data", "tools"), next)
+		title := metadata.FetchTitle(ctx, filepath.Join(s.base, "data", "tools"), next)
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		abandoned := ctx.Err() == context.Canceled
@@ -69,24 +66,4 @@ func (s *AppService) refreshTitleWork() {
 		}
 		s.refreshTitleWork()
 	})
-}
-
-func fetchTitle(ctx context.Context, tools, url string) string {
-	// yt-dlp may report warnings even with a valid title. Discard diagnostics
-	// separately so the JSON decoder sees stdout only.
-	diagnostics, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
-	if err != nil {
-		return ""
-	}
-	defer diagnostics.Close()
-	var output bytes.Buffer
-	args := []string{"--ignore-config", "--no-playlist", "--simulate", "--encoding", "utf-8", "--print", "%(title)j", "--", url}
-	if err := runProcessTreeWithStderr(ctx, filepath.Join(tools, "yt-dlp.exe"), args, tools, &output, diagnostics); err != nil {
-		return ""
-	}
-	var title string
-	if err := json.Unmarshal(output.Bytes(), &title); err != nil {
-		return ""
-	}
-	return strings.TrimSpace(title)
 }

@@ -1,4 +1,4 @@
-package main
+package process
 
 import (
 	"context"
@@ -11,12 +11,12 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func runProcessTree(ctx context.Context, executable string, args []string, dir string, output io.Writer) error {
-	return runProcessTreeWithStderr(ctx, executable, args, dir, output, nil)
+func Run(ctx context.Context, executable string, args []string, dir string, output io.Writer) error {
+	return RunWithStderr(ctx, executable, args, dir, output, nil)
 }
 
 // A non-nil stderr file keeps diagnostics separate from structured stdout.
-func runProcessTreeWithStderr(ctx context.Context, executable string, args []string, dir string, output io.Writer, stderr *os.File) error {
+func RunWithStderr(ctx context.Context, executable string, args []string, dir string, output io.Writer, stderr *os.File) error {
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
 		return err

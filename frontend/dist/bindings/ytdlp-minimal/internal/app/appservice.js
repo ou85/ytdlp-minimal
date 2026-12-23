@@ -15,21 +15,21 @@ import * as $models from "./models.js";
  * @returns {$CancellablePromise<void>}
  */
 export function CancelDownload(id) {
-    return $Call.ByID(2568664968, id);
+    return $Call.ByID(1187215778, id);
 }
 
 /**
  * @returns {$CancellablePromise<void>}
  */
 export function ClearQueue() {
-    return $Call.ByID(1832142994);
+    return $Call.ByID(751132792);
 }
 
 /**
  * @returns {$CancellablePromise<$models.DownloadStatus>}
  */
 export function GetDownloadStatus() {
-    return $Call.ByID(390826576).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(352374166).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
 }
@@ -38,7 +38,7 @@ export function GetDownloadStatus() {
  * @returns {$CancellablePromise<$models.QueueStatus>}
  */
 export function GetQueue() {
-    return $Call.ByID(1178389409).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(1193610507).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType1($result);
     }));
 }
@@ -47,7 +47,7 @@ export function GetQueue() {
  * @returns {$CancellablePromise<$models.Settings>}
  */
 export function GetSettings() {
-    return $Call.ByID(3018893939).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(3204559273).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType2($result);
     }));
 }
@@ -56,7 +56,7 @@ export function GetSettings() {
  * @returns {$CancellablePromise<$models.Status>}
  */
 export function GetStatus() {
-    return $Call.ByID(3451113224).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(2696420078).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType3($result);
     }));
 }
@@ -66,14 +66,14 @@ export function GetStatus() {
  * @returns {$CancellablePromise<string>}
  */
 export function GetYTDLPVersion() {
-    return $Call.ByID(3143142723);
+    return $Call.ByID(468363869);
 }
 
 /**
  * @returns {$CancellablePromise<void>}
  */
 export function OpenDownloads() {
-    return $Call.ByID(3169949475);
+    return $Call.ByID(2850686009);
 }
 
 /**
@@ -81,7 +81,7 @@ export function OpenDownloads() {
  * @returns {$CancellablePromise<void>}
  */
 export function SaveSettings(v) {
-    return $Call.ByID(3784651466, v);
+    return $Call.ByID(3563230168, v);
 }
 
 /**
@@ -91,7 +91,7 @@ export function SaveSettings(v) {
  * @returns {$CancellablePromise<void>}
  */
 export function StartDownload(rawURL, quality, format) {
-    return $Call.ByID(1386823426, rawURL, quality, format);
+    return $Call.ByID(35067724, rawURL, quality, format);
 }
 
 /**
@@ -99,7 +99,7 @@ export function StartDownload(rawURL, quality, format) {
  * @returns {$CancellablePromise<void>}
  */
 export function StartUpdate() {
-    return $Call.ByID(1105753227);
+    return $Call.ByID(3518142789);
 }
 
 // Private type creation functions

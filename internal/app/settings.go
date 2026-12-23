@@ -1,10 +1,11 @@
-package main
+package app
 
 import (
 	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"ytdlp-minimal/internal/app/formats"
 )
 
 type Settings struct {
@@ -29,7 +30,7 @@ func (s *AppService) SaveSettings(v Settings) error {
 	if v.Format == "mp3" {
 		q = "best"
 	}
-	if _, err := downloadOptions(q, v.Format); err != nil {
+	if _, err := formats.Options(q, v.Format); err != nil {
 		return err
 	}
 	dir := filepath.Join(s.base, "data", "config")

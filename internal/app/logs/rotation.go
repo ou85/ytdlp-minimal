@@ -1,4 +1,4 @@
-package main
+package logs
 
 import (
 	"errors"
@@ -10,16 +10,16 @@ import (
 	"strings"
 )
 
-const maxCompletedLogsSize int64 = 1 << 20
+const MaxCompletedSize int64 = 1 << 20
 
 type logEntry struct {
 	name string
 	info fs.FileInfo
 }
 
-// rotateLogs only considers regular, directly contained job logs. active is the
+// Rotate only considers regular, directly contained job logs. active is the
 // name of an open log, if any. The caller serializes rotation with job starts.
-func rotateLogs(base, active string) error {
+func Rotate(base, active string) error {
 	dir := filepath.Join(base, "data", "logs")
 	for _, path := range []string{filepath.Join(base, "data"), dir} {
 		info, err := os.Lstat(path)
@@ -73,7 +73,7 @@ func rotateLogs(base, active string) error {
 		return files[i].info.ModTime().Before(files[j].info.ModTime())
 	})
 	for _, file := range files {
-		if total <= maxCompletedLogsSize {
+		if total <= MaxCompletedSize {
 			break
 		}
 		info, err := root.Lstat(file.name)

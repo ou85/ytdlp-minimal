@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	applogs "ytdlp-minimal/internal/app/logs"
 
 	"os"
 	"os/exec"
@@ -162,7 +163,7 @@ func (s *AppService) runJob(operation string, cmd *exec.Cmd, logFile *os.File) {
 	if closeErr != nil {
 		active = filepath.Base(logFile.Name())
 	}
-	if rotationErr := rotateLogs(s.base, active); rotationErr != nil {
+	if rotationErr := applogs.Rotate(s.base, active); rotationErr != nil {
 		log.Printf("log rotation: %v", rotationErr)
 	}
 	if err != nil {
@@ -174,4 +175,9 @@ func (s *AppService) runJob(operation string, cmd *exec.Cmd, logFile *os.File) {
 	} else {
 		s.download.State = "done"
 	}
+}
+
+// NewService creates the application service rooted at the installation directory.
+func NewService(base string) *AppService {
+	return &AppService{base: base}
 }

@@ -1,10 +1,11 @@
-package main
+package tests
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
+	"ytdlp-minimal/internal/app/logs"
 )
 
 func TestRotateLogs(t *testing.T) {
@@ -31,7 +32,7 @@ func TestRotateLogs(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, "download-directory.log"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := rotateLogs(base, "download-active.log"); err != nil {
+	if err := logs.Rotate(base, "download-active.log"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "download-old.log")); !os.IsNotExist(err) {
@@ -50,19 +51,19 @@ func TestRotateLogsExactLimitAndOversized(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := filepath.Join(dir, "download-one.log")
-	if err := os.WriteFile(p, make([]byte, maxCompletedLogsSize), 0600); err != nil {
+	if err := os.WriteFile(p, make([]byte, logs.MaxCompletedSize), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := rotateLogs(base, ""); err != nil {
+	if err := logs.Rotate(base, ""); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(p); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(p, make([]byte, maxCompletedLogsSize+1), 0600); err != nil {
+	if err := os.WriteFile(p, make([]byte, logs.MaxCompletedSize+1), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := rotateLogs(base, ""); err != nil {
+	if err := logs.Rotate(base, ""); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(p); !os.IsNotExist(err) {
@@ -76,14 +77,14 @@ func TestRotateLogsIgnoresSymlink(t *testing.T) {
 		t.Fatal(err)
 	}
 	target := filepath.Join(base, "target")
-	if err := os.WriteFile(target, make([]byte, maxCompletedLogsSize+1), 0600); err != nil {
+	if err := os.WriteFile(target, make([]byte, logs.MaxCompletedSize+1), 0600); err != nil {
 		t.Fatal(err)
 	}
 	link := filepath.Join(dir, "download-link.log")
 	if err := os.Symlink(target, link); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	if err := rotateLogs(base, ""); err != nil {
+	if err := logs.Rotate(base, ""); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Lstat(link); err != nil {
@@ -101,13 +102,13 @@ func TestRotateLogsRejectsLinkedDirectory(t *testing.T) {
 	}
 	target := t.TempDir()
 	p := filepath.Join(target, "download-outside.log")
-	if err := os.WriteFile(p, make([]byte, maxCompletedLogsSize+1), 0600); err != nil {
+	if err := os.WriteFile(p, make([]byte, logs.MaxCompletedSize+1), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Symlink(target, filepath.Join(data, "logs")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	if err := rotateLogs(base, ""); err == nil {
+	if err := logs.Rotate(base, ""); err == nil {
 		t.Fatal("accepted linked log directory")
 	}
 	if _, err := os.Stat(p); err != nil {

@@ -1,10 +1,10 @@
-package main
+package formats
 
 import "fmt"
 
-// downloadOptions only accepts choices offered by the application. Video
+// Options only accepts choices offered by the application. Video
 // formats use compatible source streams and remuxing, not video transcoding.
-func downloadOptions(quality, format string) ([]string, error) {
+func Options(quality, format string) ([]string, error) {
 	limit := ""
 	switch quality {
 	case "best":

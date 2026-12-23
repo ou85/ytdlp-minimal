@@ -1,4 +1,4 @@
-﻿const result = document.querySelector('#result');
+const result = document.querySelector('#result');
 const output = document.querySelector('#output');
 const download = document.querySelector('#download');
 const url = document.querySelector('#url');
@@ -112,7 +112,7 @@ async function refresh() {
   updateControls();
   try {
     if (!api) {
-      api = await withTimeout(import('./bindings/ytdlp-minimal/appservice.js'), 'Wails bindings');
+      api = await withTimeout(import('./bindings/ytdlp-minimal/internal/app/appservice.js'), 'Wails bindings');
     }
     if (!window.settingsLoaded) {
       const settings = await api.GetSettings();

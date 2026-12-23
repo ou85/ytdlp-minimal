@@ -9,20 +9,19 @@ coverage/
 coverage.out
 bin/
 
-# Wails generated bindings
-frontend/dist/bindings/
-
 # Build and release artifacts
 release/
 
 # Go caches/modules
 vendor/
 *.sum.tmp
+/.build-cache/
 
 # Runtime data
 Downloads/
 data/logs/
 data/config/
+data/tools/
 *.log
 
 # Backups and temporary files

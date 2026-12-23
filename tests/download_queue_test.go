@@ -1,4 +1,4 @@
-package main
+package tests
 
 import (
 	"context"
@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"ytdlp-minimal/internal/app"
+	"ytdlp-minimal/internal/app/metadata"
 
 	"golang.org/x/sys/windows"
 )
@@ -35,6 +37,7 @@ func fakeDownload() int {
 		case "title-error":
 			return 2
 		case "title-slow":
+			_ = os.WriteFile("title.pid", []byte(strconv.Itoa(os.Getpid())), 0600)
 			time.Sleep(time.Minute)
 		}
 		fmt.Println(`"日本語 — Название"`)
@@ -89,15 +92,15 @@ func TestQueueWindows(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	s := &AppService{base: base}
-	defer s.shutdown()
+	s := app.NewService(base)
+	defer s.ServiceShutdown()
 	add := func(path string) {
 		t.Helper()
 		if err := s.StartDownload("https://example.test/"+path, "1080", "mp4"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	wait := func(predicate func(QueueStatus) bool) QueueStatus {
+	wait := func(predicate func(app.QueueStatus) bool) app.QueueStatus {
 		t.Helper()
 		deadline := time.Now().Add(8 * time.Second)
 		for time.Now().Before(deadline) {
@@ -108,11 +111,11 @@ func TestQueueWindows(t *testing.T) {
 			time.Sleep(15 * time.Millisecond)
 		}
 		t.Fatalf("condition timed out: %+v", s.GetQueue())
-		return QueueStatus{}
+		return app.QueueStatus{}
 	}
 	childHandle := func(state string) windows.Handle {
 		t.Helper()
-		status := wait(func(q QueueStatus) bool {
+		status := wait(func(q app.QueueStatus) bool {
 			return q.Active != nil && q.Active.State == state && strings.Contains(q.Activity.Output, "child=")
 		})
 		value := strings.TrimSpace(strings.Split(status.Activity.Output, "child=")[1])
@@ -136,11 +139,11 @@ func TestQueueWindows(t *testing.T) {
 	}
 	add("download")
 	child := childHandle("Downloading")
-	wait(func(q QueueStatus) bool {
+	wait(func(q app.QueueStatus) bool {
 		return q.Active != nil && q.Active.Title == "日本語 — Название" && !q.Active.TitlePending
 	})
 	add("title-error")
-	q := wait(func(q QueueStatus) bool { return len(q.Waiting) == 1 && !q.Waiting[0].TitlePending })
+	q := wait(func(q app.QueueStatus) bool { return len(q.Waiting) == 1 && !q.Waiting[0].TitlePending })
 	if q.Waiting[0].Title != "" {
 		t.Fatal("failed title lookup should fall back to the URL")
 	}
@@ -148,22 +151,29 @@ func TestQueueWindows(t *testing.T) {
 		t.Fatal(err)
 	}
 	add("title-slow")
-	wait(func(q QueueStatus) bool {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		return strings.HasSuffix(s.titleURL, "/title-slow")
+	var titleProcess windows.Handle
+	wait(func(q app.QueueStatus) bool {
+		data, err := os.ReadFile(filepath.Join(tools, "title.pid"))
+		if err != nil {
+			return false
+		}
+		pid, err := strconv.Atoi(string(data))
+		if err != nil {
+			return false
+		}
+		titleProcess, err = windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(pid))
+		return err == nil
 	})
+	defer windows.CloseHandle(titleProcess)
 	if err := s.CancelDownload(s.GetQueue().Waiting[0].ID); err != nil {
 		t.Fatal(err)
 	}
-	wait(func(q QueueStatus) bool {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		return s.cancelTitle == nil
-	})
+	if result, err := windows.WaitForSingleObject(titleProcess, 8000); err != nil || result != windows.WAIT_OBJECT_0 {
+		t.Fatalf("metadata process not stopped: %v %v", result, err)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
 	defer cancel()
-	if title := fetchTitle(ctx, tools, "https://example.test/title-slow"); title != "" || ctx.Err() != context.DeadlineExceeded {
+	if title := metadata.FetchTitle(ctx, tools, "https://example.test/title-slow"); title != "" || ctx.Err() != context.DeadlineExceeded {
 		t.Fatalf("title timeout: %q, %v", title, ctx.Err())
 	}
 	add("fail")
@@ -199,7 +209,7 @@ func TestQueueWindows(t *testing.T) {
 	if err := s.CancelDownload(q.Active.ID); err != nil {
 		t.Fatal(err)
 	}
-	wait(func(q QueueStatus) bool { return q.Active == nil })
+	wait(func(q app.QueueStatus) bool { return q.Active == nil })
 	assertStopped(processing)
 	entries, err := os.ReadDir(filepath.Join(base, "Downloads"))
 	if err != nil || len(entries) != 1 || entries[0].Name() != "success.mp4" {
@@ -207,7 +217,9 @@ func TestQueueWindows(t *testing.T) {
 	}
 	add("processing")
 	closing := childHandle("Processing")
-	s.shutdown()
+	if err := s.ServiceShutdown(); err != nil {
+		t.Fatal(err)
+	}
 	assertStopped(closing)
 	if q := s.GetQueue(); q.Active != nil || q.Last.State != "Cancelled" {
 		t.Fatalf("bad shutdown: %+v", q)

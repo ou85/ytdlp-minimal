@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -13,6 +13,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"ytdlp-minimal/internal/app/formats"
+	applogs "ytdlp-minimal/internal/app/logs"
+	"ytdlp-minimal/internal/app/process"
 
 	"golang.org/x/sys/windows"
 )
@@ -61,7 +64,7 @@ func (s *AppService) StartDownload(rawURL, quality, format string) error {
 	if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return errors.New("enter a valid HTTP or HTTPS video URL")
 	}
-	if _, err := downloadOptions(quality, format); err != nil {
+	if _, err := formats.Options(quality, format); err != nil {
 		return err
 	}
 	tools := s.GetStatus()
@@ -141,7 +144,7 @@ func (s *AppService) clearWaiting() {
 	s.queue = nil
 }
 
-func (s *AppService) shutdown() {
+func (s *AppService) ServiceShutdown() error {
 	s.mu.Lock()
 	s.closing = true
 	s.clearWaiting()
@@ -152,6 +155,7 @@ func (s *AppService) shutdown() {
 	}
 	s.mu.Unlock()
 	s.workers.Wait()
+	return nil
 }
 
 func (s *AppService) runDownload(ctx context.Context, job *DownloadJob) {
@@ -175,7 +179,7 @@ func (s *AppService) runDownload(ctx context.Context, job *DownloadJob) {
 			log.Printf("clean download staging directory: %v", err)
 		}
 	}
-	if err := rotateLogs(s.base, logName); err != nil {
+	if err := applogs.Rotate(s.base, logName); err != nil {
 		log.Printf("log rotation: %v", err)
 	}
 	s.cancel()
@@ -216,12 +220,12 @@ func (s *AppService) downloadToStage(ctx context.Context, job *DownloadJob) (sta
 	}()
 	marker := filepath.Join(stage, "result.jsonl")
 	tools := filepath.Join(s.base, "data", "tools")
-	options, _ := downloadOptions(job.Quality, job.Format)
+	options, _ := formats.Options(job.Quality, job.Format)
 	args := []string{"--ignore-config", "--no-playlist", "--newline", "--windows-filenames", "--no-overwrites",
 		"--ffmpeg-location", tools, "--paths", stage, "--print-to-file", "after_move:%(filepath)j", marker, "--no-simulate"}
 	args = append(args, options...)
 	args = append(args, "--", job.URL)
-	err = runProcessTree(ctx, filepath.Join(tools, "yt-dlp.exe"), args, stage, io.MultiWriter(&downloadWriter{service: s}, file))
+	err = process.Run(ctx, filepath.Join(tools, "yt-dlp.exe"), args, stage, io.MultiWriter(&downloadWriter{service: s}, file))
 	if err != nil {
 		return
 	}

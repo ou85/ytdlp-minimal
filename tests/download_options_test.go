@@ -1,9 +1,10 @@
-package main
+package tests
 
 import (
 	"slices"
 	"strings"
 	"testing"
+	"ytdlp-minimal/internal/app/formats"
 )
 
 func TestDownloadOptions(t *testing.T) {
@@ -16,7 +17,7 @@ func TestDownloadOptions(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.quality+"/"+tc.format, func(t *testing.T) {
-			args, err := downloadOptions(tc.quality, tc.format)
+			args, err := formats.Options(tc.quality, tc.format)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -47,7 +48,7 @@ func TestDownloadOptions(t *testing.T) {
 func TestEveryVideoQuality(t *testing.T) {
 	for _, q := range []string{"2160", "1440", "1080", "720", "480", "360"} {
 		for _, f := range []string{"auto", "mp4", "mkv", "webm"} {
-			args, err := downloadOptions(q, f)
+			args, err := formats.Options(q, f)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -60,7 +61,7 @@ func TestEveryVideoQuality(t *testing.T) {
 
 func TestInvalidOptions(t *testing.T) {
 	for _, tc := range [][2]string{{"9999", "mp4"}, {"720][ext=webm", "mp4"}, {"best", "--exec"}, {"1080", "mp3"}, {"", "auto"}} {
-		if _, err := downloadOptions(tc[0], tc[1]); err == nil {
+		if _, err := formats.Options(tc[0], tc[1]); err == nil {
 			t.Fatalf("accepted invalid options: %v", tc)
 		}
 	}
