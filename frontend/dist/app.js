@@ -111,10 +111,12 @@ async function refresh() {
     }
     if (!window.settingsLoaded) {
       const settings = await api.GetSettings();
-      document.querySelector('#theme').value = settings.theme || 'system';
-      document.documentElement.dataset.theme = document.querySelector('#theme').value;
+      const resolvedTheme = settings.theme === 'light' || settings.theme === 'dark' ? settings.theme : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      applyTheme(resolvedTheme);
+      document.querySelectorAll('[data-theme-choice]').forEach(button => { button.disabled = false; });
       quality.value = settings.quality || 'best'; format.value = settings.format || 'auto';
       window.settingsLoaded = true; updateFormat();
+      if (settings.theme !== resolvedTheme) saveSettings();
     }
     const s = await withTimeout(api.GetStatus(), 'Tool check');
     renderTools(s);
@@ -219,13 +221,19 @@ updateFormat();
 refresh();
 setInterval(() => { if (running) poll(); }, 750);
 
-async function saveSettings() {
-  if (!api || !window.settingsLoaded) return;
-  try { await api.SaveSettings({theme: document.querySelector('#theme').value, quality: quality.value, format: format.value}); }
-  catch (error) { result.textContent = 'Unable to save settings: ' + describeError(error); }
+let settingsSaveQueue = Promise.resolve();
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll('[data-theme-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme)));
 }
-document.querySelector('#theme').addEventListener('change', event => { document.documentElement.dataset.theme = event.target.value; saveSettings(); });
+function saveSettings() {
+  if (!api || !window.settingsLoaded) return;
+  const settings = {theme: document.documentElement.dataset.theme, quality: quality.value, format: format.value};
+  settingsSaveQueue = settingsSaveQueue.then(() => api.SaveSettings(settings)).catch(error => { result.textContent = 'Unable to save settings: ' + describeError(error); });
+}
+document.querySelectorAll('[data-theme-choice]').forEach(button => button.addEventListener('click', () => { applyTheme(button.dataset.themeChoice); saveSettings(); }));
 quality.addEventListener('change', saveSettings);
 format.addEventListener('change', saveSettings);
 document.querySelector('#paste').addEventListener('click', async () => { try { url.value = await navigator.clipboard.readText(); } catch (error) { result.textContent = 'Clipboard unavailable: ' + describeError(error); } });
 document.querySelector('#open-downloads').addEventListener('click', async () => { try { await api.OpenDownloads(); } catch (error) { result.textContent = 'Unable to open Downloads: ' + describeError(error); } });
+

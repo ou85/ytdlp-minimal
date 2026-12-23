@@ -1,7 +1,85 @@
-﻿<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YTDLP Minimal</title><link rel="stylesheet" href="/style.css"></head><body><main>
-<header><span class="logo">↓</span><strong>YTDLP Minimal</strong><details class="settings"><summary aria-label="Settings" title="Settings">⚙</summary><label for="theme">Theme</label><select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></details></header>
-<form id="download-form"><label for="url">Video URL</label><div class="url-row"><input id="url" type="url" placeholder="https://youtube.com/watch?v=..." required><button id="paste" type="button" class="secondary">Paste</button></div><div class="download-options"><div><label for="quality">Quality (maximum)</label><select id="quality"><option value="best">Best available</option><option value="2160">2160p (4K)</option><option value="1440">1440p (QHD)</option><option value="1080">1080p (Full HD)</option><option value="720">720p (HD)</option><option value="480">480p (SD)</option><option value="360">360p</option></select></div><div><label for="format">Format</label><select id="format"><option value="auto">Auto</option><option value="mp4">MP4</option><option value="mkv">MKV</option><option value="webm">WebM</option><option value="mp3">MP3 (audio only)</option></select></div><button id="download" disabled>Download</button></div><p id="format-hint" class="hint"></p></form>
-<div class="status"><span id="result" role="status">Connecting to Wails...</span><button id="open-downloads" type="button" class="secondary">Open Downloads</button></div><progress id="progress" max="100" hidden></progress><div id="progress-detail" class="hint"></div>
-<details id="activity"><summary>Activity log</summary><pre id="output" aria-label="Download log"></pre></details>
-<details id="local-tools"><summary>Local tools <span id="tool-count">Checking...</span></summary><div id="tools">Checking...</div><p id="version" class="hint">yt-dlp version: checking...</p><div class="tool-actions"><button id="update" type="button" disabled>Update yt-dlp</button><button id="check" type="button" class="secondary">Refresh status</button></div><p id="update-result" role="status"></p><pre id="update-output" aria-label="Update log" hidden></pre></details>
-</main><script type="module" src="/app.js" onerror="document.getElementById('result').textContent='Error: app.js could not be loaded.'"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>YTDLP Minimal</title>
+    <link rel="stylesheet" href="/style.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <img class="logo" src="/appicon.png" alt="">
+        <strong>YTDLP Minimal</strong>
+        <div class="theme-toggle" role="group" aria-label="Theme">
+          <button type="button" data-theme-choice="light" aria-label="Light theme" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/>
+            </svg>
+          </button>
+          <button type="button" data-theme-choice="dark" aria-label="Dark theme" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+      <form id="download-form">
+        <label for="url">Video URL</label>
+        <div class="url-row">
+          <input id="url" type="url" placeholder="https://youtube.com/watch?v=..." required>
+          <button id="paste" type="button" class="secondary">Paste</button>
+        </div>
+        <div class="download-options">
+          <div>
+            <label for="quality">Quality (maximum)</label>
+            <select id="quality">
+              <option value="best">Best available</option>
+              <option value="2160">2160p (4K)</option>
+              <option value="1440">1440p (QHD)</option>
+              <option value="1080">1080p (Full HD)</option>
+              <option value="720">720p (HD)</option>
+              <option value="480">480p (SD)</option>
+              <option value="360">360p</option>
+            </select>
+          </div>
+          <div>
+            <label for="format">Format</label>
+            <select id="format">
+              <option value="auto">Auto</option>
+              <option value="mp4">MP4</option>
+              <option value="mkv">MKV</option>
+              <option value="webm">WebM</option>
+              <option value="mp3">MP3 (audio only)</option>
+            </select>
+          </div>
+          <button id="download" disabled>Download</button>
+        </div>
+        <p id="format-hint" class="hint"></p>
+      </form>
+      <div class="status">
+        <span id="result" role="status">Connecting to Wails...</span>
+        <button id="open-downloads" type="button" class="secondary">Open Downloads</button>
+      </div>
+      <progress id="progress" max="100" hidden></progress>
+      <div id="progress-detail" class="hint"></div>
+      <details id="activity">
+        <summary>Activity log</summary>
+        <pre id="output" aria-label="Download log"></pre>
+      </details>
+      <details id="local-tools">
+        <summary>Local tools <span id="tool-count">Checking...</span></summary>
+        <div id="tools">Checking...</div>
+        <p id="version" class="hint">yt-dlp version: checking...</p>
+        <div class="tool-actions">
+          <button id="update" type="button" disabled>Update yt-dlp</button>
+          <button id="check" type="button" class="secondary">Refresh status</button>
+        </div>
+        <p id="update-result" role="status"></p>
+        <pre id="update-output" aria-label="Update log" hidden></pre>
+      </details>
+    </main>
+    <script type="module" src="/app.js" onerror="document.getElementById('result').textContent='Error: app.js could not be loaded.'"></script>
+  </body>
+</html>
