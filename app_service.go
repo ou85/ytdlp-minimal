@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"net/url"
+
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -17,9 +17,19 @@ import (
 )
 
 type AppService struct {
-	base     string
-	mu       sync.Mutex
-	download DownloadStatus
+	base        string
+	mu          sync.Mutex
+	download    DownloadStatus
+	queue       []*DownloadJob
+	active      *DownloadJob
+	last        *DownloadJob
+	nextID      uint64
+	cancel      context.CancelFunc
+	closing     bool
+	workers     sync.WaitGroup
+	titleCache  map[string]string
+	titleURL    string
+	cancelTitle context.CancelFunc
 }
 
 type Status struct {
@@ -52,7 +62,7 @@ func (s *AppService) GetDownloadStatus() DownloadStatus {
 	if result.State == "" {
 		result.State = "idle"
 	}
-	result.Output = strings.ToValidUTF8(result.Output, "・ｽ")
+	result.Output = strings.ToValidUTF8(result.Output, "\uFFFD")
 	return result
 }
 
@@ -60,7 +70,7 @@ func (s *AppService) GetDownloadStatus() DownloadStatus {
 func (s *AppService) GetYTDLPVersion() (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.download.State == "running" {
+	if s.closing || s.active != nil || len(s.queue) != 0 || s.download.State == "running" {
 		return "", errors.New("yt-dlp is busy")
 	}
 	return s.readYTDLPVersion()
@@ -96,41 +106,10 @@ func (s *AppService) StartUpdate() error {
 	return s.startJob("update", cmd)
 }
 
-func (s *AppService) StartDownload(rawURL, quality, format string) error {
-	rawURL = strings.TrimSpace(rawURL)
-	u, err := url.Parse(rawURL)
-	if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
-		return errors.New("enter a valid HTTP or HTTPS video URL")
-	}
-	options, err := downloadOptions(quality, format)
-	if err != nil {
-		return err
-	}
-	tools := s.GetStatus()
-	if !tools.YTDLP || !tools.FFmpeg || !tools.FFprobe {
-		return errors.New("yt-dlp.exe, ffmpeg.exe and ffprobe.exe are required in data/tools")
-	}
-	downloads := filepath.Join(s.base, "Downloads")
-	if err := os.MkdirAll(downloads, 0755); err != nil {
-		return err
-	}
-	toolsDir := filepath.Join(s.base, "data", "tools")
-	args := []string{
-		"--ignore-config", "--no-playlist", "--newline", "--windows-filenames", "--no-overwrites",
-		"--ffmpeg-location", toolsDir,
-		"--paths", downloads,
-	}
-	args = append(args, options...)
-	args = append(args, "--", rawURL)
-	cmd := exec.Command(filepath.Join(toolsDir, "yt-dlp.exe"), args...)
-	cmd.Dir = downloads
-	return s.startJob("download", cmd)
-}
-
 func (s *AppService) startJob(operation string, cmd *exec.Cmd) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.download.State == "running" {
+	if s.closing || s.active != nil || len(s.queue) != 0 || s.cancelTitle != nil || s.download.State == "running" {
 		return errors.New("another yt-dlp operation is already running")
 	}
 	logs := filepath.Join(s.base, "data", "logs")
@@ -142,7 +121,7 @@ func (s *AppService) startJob(operation string, cmd *exec.Cmd) error {
 		return err
 	}
 	s.download = DownloadStatus{Operation: operation, State: "running", LogFile: logFile.Name()}
-	go s.runJob(operation, cmd, logFile)
+	s.workers.Go(func() { s.runJob(operation, cmd, logFile) })
 	return nil
 }
 
@@ -156,6 +135,9 @@ func (w *downloadWriter) Write(p []byte) (int, error) {
 	const tailLimit = 16 * 1024
 	if len(s.download.Output) > tailLimit {
 		s.download.Output = s.download.Output[len(s.download.Output)-tailLimit:]
+	}
+	if s.active != nil && s.active.State == "Downloading" && processingLine.MatchString(s.download.Output) {
+		s.active.State = "Processing"
 	}
 	return len(p), nil
 }

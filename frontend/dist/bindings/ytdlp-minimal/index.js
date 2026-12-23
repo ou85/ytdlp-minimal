@@ -8,7 +8,9 @@ export {
 };
 
 export {
+    DownloadJob,
     DownloadStatus,
+    QueueStatus,
     Settings,
     Status
 } from "./models.js";

@@ -6,6 +6,83 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "/wails/runtime.js";
 
+export class DownloadJob {
+    /**
+     * Creates a new DownloadJob instance.
+     * @param {Partial<DownloadJob>} [$$source = {}] - The source object to create the DownloadJob.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("url" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["url"] = "";
+        }
+        if (!("title" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["title"] = "";
+        }
+        if (!("titlePending" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["titlePending"] = false;
+        }
+        if (!("quality" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["quality"] = "";
+        }
+        if (!("format" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["format"] = "";
+        }
+        if (!("state" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["state"] = "";
+        }
+        if (!("error" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["error"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DownloadJob instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {DownloadJob}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DownloadJob(/** @type {Partial<DownloadJob>} */($$parsedSource));
+    }
+}
+
 export class DownloadStatus {
     /**
      * Creates a new DownloadStatus instance.
@@ -59,6 +136,78 @@ export class DownloadStatus {
     static createFrom($$source = {}) {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new DownloadStatus(/** @type {Partial<DownloadStatus>} */($$parsedSource));
+    }
+}
+
+export class QueueStatus {
+    /**
+     * Creates a new QueueStatus instance.
+     * @param {Partial<QueueStatus>} [$$source = {}] - The source object to create the QueueStatus.
+     */
+    constructor($$source = {}) {
+        if (!("active" in $$source)) {
+            /**
+             * @member
+             * @type {DownloadJob | null}
+             */
+            this["active"] = null;
+        }
+        if (!("waiting" in $$source)) {
+            /**
+             * @member
+             * @type {DownloadJob[]}
+             */
+            this["waiting"] = [];
+        }
+        if (!("last" in $$source)) {
+            /**
+             * @member
+             * @type {DownloadJob | null}
+             */
+            this["last"] = null;
+        }
+        if (!("limit" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["limit"] = 0;
+        }
+        if (!("activity" in $$source)) {
+            /**
+             * @member
+             * @type {DownloadStatus}
+             */
+            this["activity"] = (new DownloadStatus());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new QueueStatus instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {QueueStatus}
+     */
+    static createFrom($$source = {}) {
+        const $$createField0_0 = $$createType1;
+        const $$createField1_0 = $$createType2;
+        const $$createField2_0 = $$createType1;
+        const $$createField4_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("active" in $$parsedSource) {
+            $$parsedSource["active"] = $$createField0_0($$parsedSource["active"]);
+        }
+        if ("waiting" in $$parsedSource) {
+            $$parsedSource["waiting"] = $$createField1_0($$parsedSource["waiting"]);
+        }
+        if ("last" in $$parsedSource) {
+            $$parsedSource["last"] = $$createField2_0($$parsedSource["last"]);
+        }
+        if ("activity" in $$parsedSource) {
+            $$parsedSource["activity"] = $$createField4_0($$parsedSource["activity"]);
+        }
+        return new QueueStatus(/** @type {Partial<QueueStatus>} */($$parsedSource));
     }
 }
 
@@ -152,3 +301,9 @@ export class Status {
         return new Status(/** @type {Partial<Status>} */($$parsedSource));
     }
 }
+
+// Private type creation functions
+const $$createType0 = DownloadJob.createFrom;
+const $$createType1 = $Create.Nullable($$createType0);
+const $$createType2 = $Create.Array($$createType0);
+const $$createType3 = DownloadStatus.createFrom;

@@ -62,8 +62,19 @@
         <span id="result" role="status">Connecting to Wails...</span>
         <button id="open-downloads" type="button" class="secondary">Open Downloads</button>
       </div>
-      <progress id="progress" max="100" hidden></progress>
-      <div id="progress-detail" class="hint"></div>
+      <section id="download-queue" aria-labelledby="queue-title" hidden>
+        <div class="queue-heading">
+          <strong id="queue-title">Download queue</strong>
+          <span id="queue-count" class="hint"></span>
+          <button id="clear-queue" class="secondary" type="button">Clear queue</button>
+        </div>
+        <div id="active-download"></div>
+        <div id="progress-row" hidden>
+          <progress id="progress" max="100" aria-label="Download progress"></progress>
+          <span id="progress-detail"></span>
+        </div>
+        <ul id="waiting-downloads"></ul>
+      </section>
       <details id="activity">
         <summary>Activity log</summary>
         <pre id="output" aria-label="Download log"></pre>

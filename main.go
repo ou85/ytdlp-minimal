@@ -2,10 +2,11 @@ package main
 
 import (
 	"embed"
-	"github.com/wailsapp/wails/v3/pkg/application"
 	"log"
 	"os"
 	"path/filepath"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 //go:embed all:frontend/dist
@@ -25,13 +26,19 @@ func main() {
 	if err := rotateLogs(base, ""); err != nil {
 		log.Printf("log rotation: %v", err)
 	}
+	service := &AppService{base: base}
 	app := application.New(application.Options{
+		OnShutdown:  service.shutdown,
 		Name:        "YTDLP Minimal",
 		Description: "Minimal yt-dlp desktop client",
-		Services:    []application.Service{application.NewService(&AppService{base: base})},
+		Services:    []application.Service{application.NewService(service)},
 		Assets:      application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},
 	})
-	app.Window.NewWithOptions(application.WebviewWindowOptions{Title: "YTDLP Minimal", Width: 720, Height: 480})
+	app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Title:  "YTDLP Minimal",
+		Width:  720,
+		Height: 560,
+	})
 	if err := app.Run(); err != nil {
 		log.Fatal(err)
 	}

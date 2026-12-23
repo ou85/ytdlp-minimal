@@ -17,6 +17,9 @@ let ready = false;
 let hasYTDLP = false;
 let starting = false;
 let running = false;
+let queue = {active: null, waiting: [], limit: 10};
+let queueKey = '';
+let failureKey = '';
 let polling = false;
 let connecting = false;
 let versionChecking = false;
@@ -24,10 +27,12 @@ let lastJob = '';
 let jobKind = '';
 
 function updateControls() {
-  download.disabled = !ready || starting || running || connecting || versionChecking;
-  url.disabled = starting || running;
-  quality.disabled = starting || running || format.value === 'mp3';
-  format.disabled = starting || running;
+  const updating = running && jobKind === 'update';
+  download.disabled = !ready || starting || updating || connecting || versionChecking || queue.waiting.length >= queue.limit;
+  download.textContent = queue.active ? 'Add to queue' : format.value === 'mp3' ? 'Download audio' : 'Download video';
+  url.disabled = starting || updating;
+  quality.disabled = starting || updating || format.value === 'mp3';
+  format.disabled = starting || updating;
   update.disabled = !hasYTDLP || starting || running || connecting || versionChecking;
   check.disabled = connecting || starting || running || versionChecking;
 }
@@ -138,26 +143,40 @@ async function poll() {
   if (!api || polling || starting) return;
   polling = true;
   try {
-    const s = await withTimeout(api.GetDownloadStatus(), 'Download status');
+    queue = await withTimeout(api.GetQueue(), 'Download status');
+    const s = queue.activity;
+    renderQueue();
     jobKind = s.operation || jobKind;
     running = s.state === 'running';
     const isUpdate = s.operation === 'update';
     const log = isUpdate ? updateOutput : output;
     const status = isUpdate ? updateResult : result;
-    if (s.output && log.textContent !== s.output) {
+    if (log.textContent !== s.output) {
       log.hidden = false;
       log.textContent = s.output;
       log.scrollTop = log.scrollHeight;
     }
-    const match = (s.output || '').match(/\[download\]\s+([\d.]+)%[^\r\n]*/g);
-    const progress = document.querySelector('#progress');
-    progress.hidden = !running || isUpdate || !match;
-    document.querySelector('#progress-detail').textContent = !progress.hidden ? match[match.length - 1].replace('[download]', '').trim() : '';
-    if (!progress.hidden) progress.value = parseFloat(match[match.length - 1].match(/([\d.]+)%/)[1]);
-    if (s.state === 'failed') document.querySelector(isUpdate ? '#local-tools' : '#activity').open = true;
-    if (s.state === 'running') status.textContent = isUpdate ? 'Checking for updates...' : 'Downloading and processing video...';
+    const line = (s.output || '').match(/\[download\]\s+[\d.]+%[^\r\n]*/g)?.at(-1);
+    const percentage = line?.match(/([\d.]+)%/)?.[1];
+    const progressRow = document.querySelector('#progress-row');
+    progressRow.hidden = queue.active?.state !== 'Downloading' || percentage == null;
+    if (!progressRow.hidden) {
+      const speed = line.match(/\bat\s+(\S+\/s)\b/)?.[1];
+      const eta = line.match(/\bETA\s+([\d:]+)/)?.[1];
+      document.querySelector('#progress').value = Number(percentage);
+      const detail = document.querySelector('#progress-detail');
+      const stats = [percentage + '%', speed, eta && 'ETA ' + eta].filter(Boolean).join(' · ');
+      detail.textContent = detail.title = stats;
+    }
+    const failure = isUpdate && s.state === 'failed' ? s.logFile : queue.last?.state === 'Failed' ? queue.last.id : '';
+    if (failure && failure !== failureKey) {
+      failureKey = failure;
+      document.querySelector(isUpdate ? '#local-tools' : '#activity').open = true;
+    }
+    if (s.state === 'running') status.textContent = isUpdate ? 'Checking for updates...' : (queue.active?.state || 'Downloading') + '...';
     if (s.state === 'done') status.textContent = isUpdate ? 'Update check complete.' : 'Download complete. Check the Downloads folder.';
     if (s.state === 'failed') status.textContent = (isUpdate ? 'Update failed: ' : 'Download failed: ') + s.error;
+    if (s.state === 'cancelled') status.textContent = 'Download cancelled.';
     const jobKey = `${s.logFile}:${s.state}`;
     if (isUpdate && (s.state === 'done' || s.state === 'failed') && lastJob !== jobKey) {
       lastJob = jobKey;
@@ -176,13 +195,11 @@ async function poll() {
 
 document.querySelector('#download-form').addEventListener('submit', async event => {
   event.preventDefault();
-  if (!api || !ready || starting || running || connecting || versionChecking) return;
+  if (!api || download.disabled) return;
   jobKind = 'download';
   starting = true;
   updateControls();
-  output.hidden = true;
-  output.textContent = '';
-  result.textContent = 'Starting yt-dlp...';
+
   try {
     await withTimeout(api.StartDownload(url.value.trim(), format.value === 'mp3' ? 'best' : quality.value, format.value), 'Start download');
     running = true;
@@ -192,7 +209,7 @@ document.querySelector('#download-form').addEventListener('submit', async event 
     starting = false;
     updateControls();
   }
-  if (running) await poll();
+  await poll();
 });
 
 format.addEventListener('change', updateFormat);
@@ -215,11 +232,11 @@ update.addEventListener('click', async () => {
     starting = false;
     updateControls();
   }
-  if (running) await poll();
+  await poll();
 });
 updateFormat();
 refresh();
-setInterval(() => { if (running) poll(); }, 750);
+setInterval(() => { if (running || queue.active) poll(); }, 500);
 
 let settingsSaveQueue = Promise.resolve();
 function applyTheme(theme) {
@@ -237,3 +254,48 @@ format.addEventListener('change', saveSettings);
 document.querySelector('#paste').addEventListener('click', async () => { try { url.value = await navigator.clipboard.readText(); } catch (error) { result.textContent = 'Clipboard unavailable: ' + describeError(error); } });
 document.querySelector('#open-downloads').addEventListener('click', async () => { try { await api.OpenDownloads(); } catch (error) { result.textContent = 'Unable to open Downloads: ' + describeError(error); } });
 
+
+async function changeQueue(action) {
+  try {
+    await action();
+    await poll();
+  } catch (error) {
+    result.textContent = describeError(error);
+  }
+}
+
+function renderQueue() {
+  const {active, waiting, limit} = queue;
+  const key = JSON.stringify([active, waiting, limit]);
+  if (key === queueKey) return;
+  queueKey = key;
+  document.querySelector('#download-queue').hidden = !active && !waiting.length;
+  document.querySelector('#queue-count').textContent = waiting.length + '/' + limit + ' waiting';
+  document.querySelector('#clear-queue').disabled = !waiting.length;
+  function row(job, active) {
+    const item = document.createElement(active ? 'div' : 'li');
+    item.className = 'queue-row';
+    const label = document.createElement('span');
+    label.className = 'queue-label';
+    const quality = job.format === 'mp3' ? 'Audio only' : job.quality === 'best' ? 'Best' : job.quality + 'p';
+    const title = document.createElement('span');
+    title.className = 'queue-title';
+    title.textContent = job.title || (job.titlePending ? 'Fetching title...' : job.url);
+    title.title = title.textContent;
+    const details = document.createElement('span');
+    details.className = 'queue-details';
+    details.textContent = [job.state, quality, job.format.toUpperCase()].join(' · ');
+    label.append(title, details);
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'secondary';
+    cancel.textContent = active ? 'Cancel' : 'Remove';
+    cancel.disabled = job.state === 'Cancelling';
+    cancel.addEventListener('click', () => changeQueue(() => api.CancelDownload(job.id)));
+    item.append(label, cancel);
+    return item;
+  }
+  document.querySelector('#active-download').replaceChildren(...(active ? [row(active, true)] : []));
+  document.querySelector('#waiting-downloads').replaceChildren(...waiting.map(job => row(job, false)));
+}
+document.querySelector('#clear-queue').addEventListener('click', () => changeQueue(() => api.ClearQueue()));

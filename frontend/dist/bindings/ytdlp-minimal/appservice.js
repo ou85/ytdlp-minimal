@@ -11,6 +11,21 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 import * as $models from "./models.js";
 
 /**
+ * @param {string} id
+ * @returns {$CancellablePromise<void>}
+ */
+export function CancelDownload(id) {
+    return $Call.ByID(2568664968, id);
+}
+
+/**
+ * @returns {$CancellablePromise<void>}
+ */
+export function ClearQueue() {
+    return $Call.ByID(1832142994);
+}
+
+/**
  * @returns {$CancellablePromise<$models.DownloadStatus>}
  */
 export function GetDownloadStatus() {
@@ -20,11 +35,20 @@ export function GetDownloadStatus() {
 }
 
 /**
+ * @returns {$CancellablePromise<$models.QueueStatus>}
+ */
+export function GetQueue() {
+    return $Call.ByID(1178389409).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
+}
+
+/**
  * @returns {$CancellablePromise<$models.Settings>}
  */
 export function GetSettings() {
     return $Call.ByID(3018893939).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -33,7 +57,7 @@ export function GetSettings() {
  */
 export function GetStatus() {
     return $Call.ByID(3451113224).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType3($result);
     }));
 }
 
@@ -80,5 +104,6 @@ export function StartUpdate() {
 
 // Private type creation functions
 const $$createType0 = $models.DownloadStatus.createFrom;
-const $$createType1 = $models.Settings.createFrom;
-const $$createType2 = $models.Status.createFrom;
+const $$createType1 = $models.QueueStatus.createFrom;
+const $$createType2 = $models.Settings.createFrom;
+const $$createType3 = $models.Status.createFrom;
