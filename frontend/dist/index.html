@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9,23 +9,54 @@
 <body>
   <main>
     <div class="tag">YTDLP MINIMAL · 0.1.0</div>
-    <h1>Загрузка видео</h1>
+    <h1>Download video</h1>
     <section>
       <form id="download-form">
-        <label for="url">Ссылка на видео</label>
+        <label for="url">Video URL</label>
         <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=..." required>
-        <button id="download" disabled>Скачать видео</button>
+        <div class="download-options">
+          <div>
+            <label for="quality">Quality (maximum)</label>
+            <select id="quality">
+              <option value="best">Best available</option>
+              <option value="2160">2160p (4K)</option>
+              <option value="1440">1440p (QHD)</option>
+              <option value="1080">1080p (Full HD)</option>
+              <option value="720">720p (HD)</option>
+              <option value="480">480p (SD)</option>
+              <option value="360">360p</option>
+            </select>
+          </div>
+          <div>
+            <label for="format">Format</label>
+            <select id="format">
+              <option value="auto">Auto</option>
+              <option value="mp4">MP4</option>
+              <option value="mkv">MKV</option>
+              <option value="webm">WebM</option>
+              <option value="mp3">MP3 (audio only)</option>
+            </select>
+          </div>
+        </div>
+        <p id="format-hint" class="muted small format-hint">Uses the best available source streams within the selected quality.</p>
+        <button id="download" disabled>Download video</button>
       </form>
-      <p id="result" role="status">Проверка инструментов...</p>
-      <p class="muted small">Папка сохранения: Downloads</p>
-      <pre id="output" aria-label="Журнал загрузки" hidden></pre>
+      <p id="result" role="status">Connecting to Wails...</p>
+      <p class="muted small">Save to: Downloads</p>
+      <pre id="output" aria-label="Download log" hidden></pre>
     </section>
     <section>
-      <h2>Локальные инструменты</h2>
-      <div id="tools">Проверка...</div>
-      <button id="check" type="button">Обновить статус</button>
+      <h2>Local tools</h2>
+      <div id="tools">Checking...</div>
+      <p id="version" class="muted small">yt-dlp version: checking...</p>
+      <div class="tool-actions">
+        <button id="update" type="button" disabled>Update yt-dlp</button>
+        <button id="check" type="button" class="secondary">Refresh status</button>
+      </div>
+      <p id="update-result" role="status"></p>
+      <pre id="update-output" class="job-log" aria-label="Update log" hidden></pre>
     </section>
   </main>
-  <script type="module" src="/app.js"></script>
+  <script type="module" src="/app.js" onerror="document.getElementById('result').textContent='Error: app.js could not be loaded.'"></script>
 </body>
 </html>

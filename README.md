@@ -23,3 +23,13 @@ This is a minimal bridge/window smoke test, **not yet a downloader**. The fronte
 ## Note
 
 Wails-generated binding path is assumed to be `bindings/ytdlp-minimal/appservice.js` for the module declared in go.mod. If your CLI generates a different path, adjust only the import in `frontend/dist/app.js` after inspecting generated files. Windows compilation/runtime has not been tested in this Linux environment.
+
+## Link
+
+[YouTube](https://www.youtube.com/watch?v=eynOdEzvLDs)
+
+## RUN
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+```

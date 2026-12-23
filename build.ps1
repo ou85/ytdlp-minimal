@@ -6,7 +6,7 @@ $env:GOMAXPROCS = '2'
 $env:GOFLAGS = '-p=1'
 
 Write-Host 'Generating Wails bindings (no Node.js)...'
-wails3 generate bindings -d frontend/dist/bindings .
+wails3 generate bindings -b -d frontend/dist/bindings .
 if ($LASTEXITCODE -ne 0) { throw 'Bindings generation failed' }
 Write-Host 'Downloading Go modules...'
 go mod tidy

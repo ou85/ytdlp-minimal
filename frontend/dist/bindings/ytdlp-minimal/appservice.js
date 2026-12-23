@@ -4,7 +4,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "/wails/runtime.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -29,11 +29,29 @@ export function GetStatus() {
 }
 
 /**
+ * GetYTDLPVersion reads the actual executable version, not the app version.
+ * @returns {$CancellablePromise<string>}
+ */
+export function GetYTDLPVersion() {
+    return $Call.ByID(3143142723);
+}
+
+/**
  * @param {string} rawURL
+ * @param {string} quality
+ * @param {string} format
  * @returns {$CancellablePromise<void>}
  */
-export function StartDownload(rawURL) {
-    return $Call.ByID(1386823426, rawURL);
+export function StartDownload(rawURL, quality, format) {
+    return $Call.ByID(1386823426, rawURL, quality, format);
+}
+
+/**
+ * StartUpdate invokes the executable's own updater on its current release channel.
+ * @returns {$CancellablePromise<void>}
+ */
+export function StartUpdate() {
+    return $Call.ByID(1105753227);
 }
 
 // Private type creation functions

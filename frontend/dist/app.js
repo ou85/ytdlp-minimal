@@ -1,63 +1,157 @@
-import { GetStatus, StartDownload, GetDownloadStatus } from "/bindings/ytdlp-minimal/appservice.js";
-
 const result = document.querySelector('#result');
 const output = document.querySelector('#output');
 const download = document.querySelector('#download');
 const url = document.querySelector('#url');
+const quality = document.querySelector('#quality');
+const format = document.querySelector('#format');
+const formatHint = document.querySelector('#format-hint');
 const tools = document.querySelector('#tools');
+const check = document.querySelector('#check');
+const update = document.querySelector('#update');
+const version = document.querySelector('#version');
+const updateResult = document.querySelector('#update-result');
+const updateOutput = document.querySelector('#update-output');
+
+let api;
 let ready = false;
+let hasYTDLP = false;
 let starting = false;
 let running = false;
 let polling = false;
+let connecting = false;
+let versionChecking = false;
+let lastJob = '';
+let jobKind = '';
 
 function updateControls() {
-  download.disabled = !ready || starting || running;
+  download.disabled = !ready || starting || running || connecting || versionChecking;
   url.disabled = starting || running;
+  quality.disabled = starting || running || format.value === 'mp3';
+  format.disabled = starting || running;
+  update.disabled = !hasYTDLP || starting || running || connecting || versionChecking;
+  check.disabled = connecting || starting || running || versionChecking;
+}
+
+const formatHints = {
+  auto: 'Uses the best available source streams within the selected quality.',
+  mp4: 'Uses available MP4 video and M4A audio streams without video re-encoding.',
+  mkv: 'Merges video and audio into MKV without video re-encoding.',
+  webm: 'Uses available WebM video and audio streams without video re-encoding.',
+  mp3: 'Extracts audio as MP3. Video resolution does not apply.',
+};
+
+function updateFormat() {
+  download.textContent = format.value === 'mp3' ? 'Download audio' : 'Download video';
+  formatHint.textContent = formatHints[format.value] || '';
+  updateControls();
+}
+
+async function withTimeout(promise, label, ms = 10000) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label} timed out`)), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function describeError(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function renderTools(s) {
+  hasYTDLP = !!s.ytdlp;
+  const items = [['yt-dlp.exe', s.ytdlp], ['ffmpeg.exe', s.ffmpeg], ['ffprobe.exe', s.ffprobe]];
+  ready = items.every(([, ok]) => ok);
+  tools.replaceChildren(...items.map(([name, ok]) => {
+    const row = document.createElement('div');
+    row.className = 'tool';
+    const label = document.createElement('span');
+    label.textContent = name;
+    const state = document.createElement('strong');
+    state.className = ok ? 'ok' : 'bad';
+    state.textContent = ok ? 'Found' : 'Not found';
+    row.append(label, state);
+    return row;
+  }));
+}
+
+async function refreshVersion() {
+  if (!hasYTDLP) {
+    version.textContent = 'yt-dlp version: not available';
+    return;
+  }
+  versionChecking = true;
+  updateControls();
+  version.textContent = 'yt-dlp version: checking...';
+  try {
+    const value = await withTimeout(api.GetYTDLPVersion(), 'Version check');
+    version.textContent = 'yt-dlp version: ' + value;
+  } catch (error) {
+    version.textContent = 'yt-dlp version: ' + describeError(error);
+  } finally {
+    versionChecking = false;
+    updateControls();
+  }
 }
 
 async function refresh() {
+  if (connecting) return;
+  connecting = true;
+  updateControls();
   try {
-    const s = await GetStatus();
-    const items = [["yt-dlp.exe", s.ytdlp], ["ffmpeg.exe", s.ffmpeg], ["ffprobe.exe", s.ffprobe]];
-    ready = items.every(([, ok]) => ok);
-    tools.replaceChildren(...items.map(([name, ok]) => {
-      const row = document.createElement('div');
-      row.className = 'tool';
-      const label = document.createElement('span');
-      label.textContent = name;
-      const state = document.createElement('strong');
-      state.className = ok ? 'ok' : 'bad';
-      state.textContent = ok ? 'Найден' : 'Не найден';
-      row.append(label, state);
-      return row;
-    }));
-    if (!starting && !running) result.textContent = ready ? 'Готово к загрузке.' : 'Проверь папку data/tools.';
-  } catch (e) {
+    if (!api) {
+      api = await withTimeout(import('./bindings/ytdlp-minimal/appservice.js'), 'Wails bindings');
+    }
+    const s = await withTimeout(api.GetStatus(), 'Tool check');
+    renderTools(s);
+    if (!starting && !running) result.textContent = ready ? 'Ready to download.' : 'Check the data/tools folder.';
+    const versionRefreshed = await poll();
+    if (!running && !versionRefreshed) await refreshVersion();
+  } catch (error) {
     ready = false;
-    result.textContent = 'Ошибка связи с Go: ' + String(e);
+    hasYTDLP = false;
+    result.textContent = 'Connection error: ' + describeError(error);
+    tools.textContent = 'Unable to check local tools.';
   } finally {
+    connecting = false;
     updateControls();
   }
 }
 
 async function poll() {
-  if (polling || starting) return;
+  if (!api || polling || starting) return;
   polling = true;
   try {
-    const s = await GetDownloadStatus();
+    const s = await withTimeout(api.GetDownloadStatus(), 'Download status');
+    jobKind = s.operation || jobKind;
     running = s.state === 'running';
-    if (s.output) {
-      output.hidden = false;
-      if (output.textContent !== s.output) {
-        output.textContent = s.output;
-        output.scrollTop = output.scrollHeight;
-      }
+    const isUpdate = s.operation === 'update';
+    const log = isUpdate ? updateOutput : output;
+    const status = isUpdate ? updateResult : result;
+    if (s.output && log.textContent !== s.output) {
+      log.hidden = false;
+      log.textContent = s.output;
+      log.scrollTop = log.scrollHeight;
     }
-    if (s.state === 'running') result.textContent = 'Загрузка и обработка видео...';
-    if (s.state === 'done') result.textContent = 'Готово. Проверь папку Downloads.';
-    if (s.state === 'failed') result.textContent = 'Ошибка: ' + s.error;
-  } catch (e) {
-    result.textContent = 'Не удалось получить статус: ' + String(e);
+    if (s.state === 'running') status.textContent = isUpdate ? 'Checking for updates...' : 'Downloading and processing video...';
+    if (s.state === 'done') status.textContent = isUpdate ? 'Update check complete.' : 'Download complete. Check the Downloads folder.';
+    if (s.state === 'failed') status.textContent = (isUpdate ? 'Update failed: ' : 'Download failed: ') + s.error;
+    const jobKey = `${s.logFile}:${s.state}`;
+    if (isUpdate && (s.state === 'done' || s.state === 'failed') && lastJob !== jobKey) {
+      lastJob = jobKey;
+      const current = await withTimeout(api.GetStatus(), 'Tool check');
+      renderTools(current);
+      await refreshVersion();
+      return true;
+    }
+  } catch (error) {
+    (jobKind === 'update' ? updateResult : result).textContent = 'Status error: ' + describeError(error);
   } finally {
     polling = false;
     updateControls();
@@ -66,17 +160,18 @@ async function poll() {
 
 document.querySelector('#download-form').addEventListener('submit', async event => {
   event.preventDefault();
-  if (!ready || starting || running) return;
+  if (!api || !ready || starting || running || connecting || versionChecking) return;
+  jobKind = 'download';
   starting = true;
   updateControls();
   output.hidden = true;
   output.textContent = '';
-  result.textContent = 'Запуск yt-dlp...';
+  result.textContent = 'Starting yt-dlp...';
   try {
-    await StartDownload(url.value.trim());
+    await withTimeout(api.StartDownload(url.value.trim(), format.value === 'mp3' ? 'best' : quality.value, format.value), 'Start download');
     running = true;
-  } catch (e) {
-    result.textContent = 'Не удалось начать загрузку: ' + String(e);
+  } catch (error) {
+    result.textContent = 'Unable to start download: ' + describeError(error);
   } finally {
     starting = false;
     updateControls();
@@ -84,6 +179,28 @@ document.querySelector('#download-form').addEventListener('submit', async event 
   if (running) await poll();
 });
 
-document.querySelector('#check').addEventListener('click', refresh);
-refresh().then(poll);
-setInterval(poll, 750);
+format.addEventListener('change', updateFormat);
+
+check.addEventListener('click', refresh);
+update.addEventListener('click', async () => {
+  if (!api || !hasYTDLP || starting || running || connecting || versionChecking) return;
+  jobKind = 'update';
+  starting = true;
+  updateControls();
+  updateOutput.hidden = true;
+  updateOutput.textContent = '';
+  updateResult.textContent = 'Starting yt-dlp updater...';
+  try {
+    await withTimeout(api.StartUpdate(), 'Start update');
+    running = true;
+  } catch (error) {
+    updateResult.textContent = 'Unable to start update: ' + describeError(error);
+  } finally {
+    starting = false;
+    updateControls();
+  }
+  if (running) await poll();
+});
+updateFormat();
+refresh();
+setInterval(() => { if (running) poll(); }, 750);

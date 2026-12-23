@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 )
 
 type AppService struct {
@@ -27,10 +29,11 @@ type Status struct {
 }
 
 type DownloadStatus struct {
-	State   string `json:"state"`
-	Output  string `json:"output"`
-	Error   string `json:"error"`
-	LogFile string `json:"logFile"`
+	Operation string `json:"operation"`
+	State     string `json:"state"`
+	Output    string `json:"output"`
+	Error     string `json:"error"`
+	LogFile   string `json:"logFile"`
 }
 
 func (s *AppService) GetStatus() Status {
@@ -52,34 +55,93 @@ func (s *AppService) GetDownloadStatus() DownloadStatus {
 	return result
 }
 
-func (s *AppService) StartDownload(rawURL string) error {
+// GetYTDLPVersion reads the actual executable version, not the app version.
+func (s *AppService) GetYTDLPVersion() (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.download.State == "running" {
+		return "", errors.New("yt-dlp is busy")
+	}
+	return s.readYTDLPVersion()
+}
+
+func (s *AppService) readYTDLPVersion() (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	tools := filepath.Join(s.base, "data", "tools")
+	cmd := exec.CommandContext(ctx, filepath.Join(tools, "yt-dlp.exe"), "--ignore-config", "--version")
+	cmd.Dir = tools
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
+	cmd.WaitDelay = time.Second
+	out, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("read yt-dlp version: %w", err)
+	}
+	version := strings.TrimSpace(string(out))
+	if version == "" {
+		return "", errors.New("yt-dlp returned an empty version")
+	}
+	return version, nil
+}
+
+// StartUpdate invokes the executable's own updater on its current release channel.
+func (s *AppService) StartUpdate() error {
+	if !s.GetStatus().YTDLP {
+		return errors.New("yt-dlp.exe was not found in data/tools")
+	}
+	tools := filepath.Join(s.base, "data", "tools")
+	cmd := exec.Command(filepath.Join(tools, "yt-dlp.exe"), "--ignore-config", "--update")
+	cmd.Dir = tools
+	return s.startJob("update", cmd)
+}
+
+func (s *AppService) StartDownload(rawURL, quality, format string) error {
 	rawURL = strings.TrimSpace(rawURL)
 	u, err := url.Parse(rawURL)
 	if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return errors.New("enter a valid HTTP or HTTPS video URL")
 	}
+	options, err := downloadOptions(quality, format)
+	if err != nil {
+		return err
+	}
 	tools := s.GetStatus()
 	if !tools.YTDLP || !tools.FFmpeg || !tools.FFprobe {
 		return errors.New("yt-dlp.exe, ffmpeg.exe and ffprobe.exe are required in data/tools")
 	}
+	downloads := filepath.Join(s.base, "Downloads")
+	if err := os.MkdirAll(downloads, 0755); err != nil {
+		return err
+	}
+	toolsDir := filepath.Join(s.base, "data", "tools")
+	args := []string{
+		"--ignore-config", "--no-playlist", "--newline", "--windows-filenames", "--no-overwrites",
+		"--ffmpeg-location", toolsDir,
+		"--paths", downloads,
+	}
+	args = append(args, options...)
+	args = append(args, "--", rawURL)
+	cmd := exec.Command(filepath.Join(toolsDir, "yt-dlp.exe"), args...)
+	cmd.Dir = downloads
+	return s.startJob("download", cmd)
+}
+
+func (s *AppService) startJob(operation string, cmd *exec.Cmd) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.download.State == "running" {
-		return errors.New("a download is already running")
+		return errors.New("another yt-dlp operation is already running")
 	}
-	downloads := filepath.Join(s.base, "Downloads")
 	logs := filepath.Join(s.base, "data", "logs")
-	for _, dir := range []string{downloads, logs} {
-		if err := os.MkdirAll(dir, 0755); err != nil {
-			return err
-		}
+	if err := os.MkdirAll(logs, 0755); err != nil {
+		return err
 	}
-	logFile, err := os.CreateTemp(logs, "download-*.log")
+	logFile, err := os.CreateTemp(logs, operation+"-*.log")
 	if err != nil {
 		return err
 	}
-	s.download = DownloadStatus{State: "running", LogFile: logFile.Name()}
-	go s.runDownload(rawURL, downloads, logFile)
+	s.download = DownloadStatus{Operation: operation, State: "running", LogFile: logFile.Name()}
+	go s.runJob(operation, cmd, logFile)
 	return nil
 }
 
@@ -97,20 +159,19 @@ func (w *downloadWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func (s *AppService) runDownload(videoURL, downloads string, logFile *os.File) {
-	tools := filepath.Join(s.base, "data", "tools")
-	cmd := exec.Command(filepath.Join(tools, "yt-dlp.exe"),
-		"--ignore-config", "--no-playlist", "--newline", "--windows-filenames", "--no-overwrites",
-		"--ffmpeg-location", tools,
-		"--paths", downloads,
-		"--output", "%(title).150B [%(id)s].%(ext)s",
-		"--", videoURL,
-	)
-	cmd.Dir = downloads
+func (s *AppService) runJob(operation string, cmd *exec.Cmd, logFile *os.File) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 	writer := io.MultiWriter(&downloadWriter{service: s}, logFile)
 	cmd.Stdout, cmd.Stderr = writer, writer
 	err := cmd.Run()
+	if err == nil && operation == "update" {
+		version, versionErr := s.readYTDLPVersion()
+		if versionErr != nil {
+			err = fmt.Errorf("update finished but version verification failed: %w", versionErr)
+		} else {
+			_, err = fmt.Fprintf(writer, "\nInstalled yt-dlp version: %s\n", version)
+		}
+	}
 	closeErr := logFile.Close()
 	s.mu.Lock()
 	defer s.mu.Unlock()

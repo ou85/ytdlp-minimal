@@ -4,7 +4,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Create as $Create } from "@wailsio/runtime";
+import { Create as $Create } from "/wails/runtime.js";
 
 export class DownloadStatus {
     /**
@@ -12,6 +12,13 @@ export class DownloadStatus {
      * @param {Partial<DownloadStatus>} [$$source = {}] - The source object to create the DownloadStatus.
      */
     constructor($$source = {}) {
+        if (!("operation" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["operation"] = "";
+        }
         if (!("state" in $$source)) {
             /**
              * @member
