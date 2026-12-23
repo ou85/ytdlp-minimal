@@ -1,62 +1,7 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>YTDLP Minimal</title>
-  <link rel="stylesheet" href="/style.css">
-</head>
-<body>
-  <main>
-    <div class="tag">YTDLP MINIMAL · 0.1.0</div>
-    <h1>Download video</h1>
-    <section>
-      <form id="download-form">
-        <label for="url">Video URL</label>
-        <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=..." required>
-        <div class="download-options">
-          <div>
-            <label for="quality">Quality (maximum)</label>
-            <select id="quality">
-              <option value="best">Best available</option>
-              <option value="2160">2160p (4K)</option>
-              <option value="1440">1440p (QHD)</option>
-              <option value="1080">1080p (Full HD)</option>
-              <option value="720">720p (HD)</option>
-              <option value="480">480p (SD)</option>
-              <option value="360">360p</option>
-            </select>
-          </div>
-          <div>
-            <label for="format">Format</label>
-            <select id="format">
-              <option value="auto">Auto</option>
-              <option value="mp4">MP4</option>
-              <option value="mkv">MKV</option>
-              <option value="webm">WebM</option>
-              <option value="mp3">MP3 (audio only)</option>
-            </select>
-          </div>
-        </div>
-        <p id="format-hint" class="muted small format-hint">Uses the best available source streams within the selected quality.</p>
-        <button id="download" disabled>Download video</button>
-      </form>
-      <p id="result" role="status">Connecting to Wails...</p>
-      <p class="muted small">Save to: Downloads</p>
-      <pre id="output" aria-label="Download log" hidden></pre>
-    </section>
-    <section>
-      <h2>Local tools</h2>
-      <div id="tools">Checking...</div>
-      <p id="version" class="muted small">yt-dlp version: checking...</p>
-      <div class="tool-actions">
-        <button id="update" type="button" disabled>Update yt-dlp</button>
-        <button id="check" type="button" class="secondary">Refresh status</button>
-      </div>
-      <p id="update-result" role="status"></p>
-      <pre id="update-output" class="job-log" aria-label="Update log" hidden></pre>
-    </section>
-  </main>
-  <script type="module" src="/app.js" onerror="document.getElementById('result').textContent='Error: app.js could not be loaded.'"></script>
-</body>
-</html>
+﻿<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YTDLP Minimal</title><link rel="stylesheet" href="/style.css"></head><body><main>
+<header><span class="logo">↓</span><strong>YTDLP Minimal</strong><details class="settings"><summary aria-label="Settings" title="Settings">⚙</summary><label for="theme">Theme</label><select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></details></header>
+<form id="download-form"><label for="url">Video URL</label><div class="url-row"><input id="url" type="url" placeholder="https://youtube.com/watch?v=..." required><button id="paste" type="button" class="secondary">Paste</button></div><div class="download-options"><div><label for="quality">Quality (maximum)</label><select id="quality"><option value="best">Best available</option><option value="2160">2160p (4K)</option><option value="1440">1440p (QHD)</option><option value="1080">1080p (Full HD)</option><option value="720">720p (HD)</option><option value="480">480p (SD)</option><option value="360">360p</option></select></div><div><label for="format">Format</label><select id="format"><option value="auto">Auto</option><option value="mp4">MP4</option><option value="mkv">MKV</option><option value="webm">WebM</option><option value="mp3">MP3 (audio only)</option></select></div><button id="download" disabled>Download</button></div><p id="format-hint" class="hint"></p></form>
+<div class="status"><span id="result" role="status">Connecting to Wails...</span><button id="open-downloads" type="button" class="secondary">Open Downloads</button></div><progress id="progress" max="100" hidden></progress><div id="progress-detail" class="hint"></div>
+<details id="activity"><summary>Activity log</summary><pre id="output" aria-label="Download log"></pre></details>
+<details id="local-tools"><summary>Local tools <span id="tool-count">Checking...</span></summary><div id="tools">Checking...</div><p id="version" class="hint">yt-dlp version: checking...</p><div class="tool-actions"><button id="update" type="button" disabled>Update yt-dlp</button><button id="check" type="button" class="secondary">Refresh status</button></div><p id="update-result" role="status"></p><pre id="update-output" aria-label="Update log" hidden></pre></details>
+</main><script type="module" src="/app.js" onerror="document.getElementById('result').textContent='Error: app.js could not be loaded.'"></script></body></html>

@@ -1,4 +1,4 @@
-const result = document.querySelector('#result');
+﻿const result = document.querySelector('#result');
 const output = document.querySelector('#output');
 const download = document.querySelector('#download');
 const url = document.querySelector('#url');
@@ -68,6 +68,7 @@ function renderTools(s) {
   hasYTDLP = !!s.ytdlp;
   const items = [['yt-dlp.exe', s.ytdlp], ['ffmpeg.exe', s.ffmpeg], ['ffprobe.exe', s.ffprobe]];
   ready = items.every(([, ok]) => ok);
+  document.querySelector('#tool-count').textContent = items.filter(([, ok]) => ok).length + '/3 ready';
   tools.replaceChildren(...items.map(([name, ok]) => {
     const row = document.createElement('div');
     row.className = 'tool';
@@ -108,6 +109,13 @@ async function refresh() {
     if (!api) {
       api = await withTimeout(import('./bindings/ytdlp-minimal/appservice.js'), 'Wails bindings');
     }
+    if (!window.settingsLoaded) {
+      const settings = await api.GetSettings();
+      document.querySelector('#theme').value = settings.theme || 'system';
+      document.documentElement.dataset.theme = document.querySelector('#theme').value;
+      quality.value = settings.quality || 'best'; format.value = settings.format || 'auto';
+      window.settingsLoaded = true; updateFormat();
+    }
     const s = await withTimeout(api.GetStatus(), 'Tool check');
     renderTools(s);
     if (!starting && !running) result.textContent = ready ? 'Ready to download.' : 'Check the data/tools folder.';
@@ -139,6 +147,12 @@ async function poll() {
       log.textContent = s.output;
       log.scrollTop = log.scrollHeight;
     }
+    const match = (s.output || '').match(/\[download\]\s+([\d.]+)%[^\r\n]*/g);
+    const progress = document.querySelector('#progress');
+    progress.hidden = !running || isUpdate || !match;
+    document.querySelector('#progress-detail').textContent = !progress.hidden ? match[match.length - 1].replace('[download]', '').trim() : '';
+    if (!progress.hidden) progress.value = parseFloat(match[match.length - 1].match(/([\d.]+)%/)[1]);
+    if (s.state === 'failed') document.querySelector(isUpdate ? '#local-tools' : '#activity').open = true;
     if (s.state === 'running') status.textContent = isUpdate ? 'Checking for updates...' : 'Downloading and processing video...';
     if (s.state === 'done') status.textContent = isUpdate ? 'Update check complete.' : 'Download complete. Check the Downloads folder.';
     if (s.state === 'failed') status.textContent = (isUpdate ? 'Update failed: ' : 'Download failed: ') + s.error;
@@ -204,3 +218,14 @@ update.addEventListener('click', async () => {
 updateFormat();
 refresh();
 setInterval(() => { if (running) poll(); }, 750);
+
+async function saveSettings() {
+  if (!api || !window.settingsLoaded) return;
+  try { await api.SaveSettings({theme: document.querySelector('#theme').value, quality: quality.value, format: format.value}); }
+  catch (error) { result.textContent = 'Unable to save settings: ' + describeError(error); }
+}
+document.querySelector('#theme').addEventListener('change', event => { document.documentElement.dataset.theme = event.target.value; saveSettings(); });
+quality.addEventListener('change', saveSettings);
+format.addEventListener('change', saveSettings);
+document.querySelector('#paste').addEventListener('click', async () => { try { url.value = await navigator.clipboard.readText(); } catch (error) { result.textContent = 'Clipboard unavailable: ' + describeError(error); } });
+document.querySelector('#open-downloads').addEventListener('click', async () => { try { await api.OpenDownloads(); } catch (error) { result.textContent = 'Unable to open Downloads: ' + describeError(error); } });

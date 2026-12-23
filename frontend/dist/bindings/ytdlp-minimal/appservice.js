@@ -20,11 +20,20 @@ export function GetDownloadStatus() {
 }
 
 /**
+ * @returns {$CancellablePromise<$models.Settings>}
+ */
+export function GetSettings() {
+    return $Call.ByID(3018893939).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
+}
+
+/**
  * @returns {$CancellablePromise<$models.Status>}
  */
 export function GetStatus() {
     return $Call.ByID(3451113224).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -34,6 +43,21 @@ export function GetStatus() {
  */
 export function GetYTDLPVersion() {
     return $Call.ByID(3143142723);
+}
+
+/**
+ * @returns {$CancellablePromise<void>}
+ */
+export function OpenDownloads() {
+    return $Call.ByID(3169949475);
+}
+
+/**
+ * @param {$models.Settings} v
+ * @returns {$CancellablePromise<void>}
+ */
+export function SaveSettings(v) {
+    return $Call.ByID(3784651466, v);
 }
 
 /**
@@ -56,4 +80,5 @@ export function StartUpdate() {
 
 // Private type creation functions
 const $$createType0 = $models.DownloadStatus.createFrom;
-const $$createType1 = $models.Status.createFrom;
+const $$createType1 = $models.Settings.createFrom;
+const $$createType2 = $models.Status.createFrom;

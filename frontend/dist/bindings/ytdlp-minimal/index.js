@@ -9,5 +9,6 @@ export {
 
 export {
     DownloadStatus,
+    Settings,
     Status
 } from "./models.js";
