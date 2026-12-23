@@ -8,5 +8,6 @@ export {
 };
 
 export {
+    DownloadStatus,
     Status
 } from "./models.js";

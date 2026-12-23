@@ -11,13 +11,31 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 import * as $models from "./models.js";
 
 /**
- * @returns {$CancellablePromise<$models.Status>}
+ * @returns {$CancellablePromise<$models.DownloadStatus>}
  */
-export function GetStatus() {
-    return $Call.ByID(3451113224).then(/** @type {($result: any) => any} */(($result) => {
+export function GetDownloadStatus() {
+    return $Call.ByID(390826576).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
 }
 
+/**
+ * @returns {$CancellablePromise<$models.Status>}
+ */
+export function GetStatus() {
+    return $Call.ByID(3451113224).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
+}
+
+/**
+ * @param {string} rawURL
+ * @returns {$CancellablePromise<void>}
+ */
+export function StartDownload(rawURL) {
+    return $Call.ByID(1386823426, rawURL);
+}
+
 // Private type creation functions
-const $$createType0 = $models.Status.createFrom;
+const $$createType0 = $models.DownloadStatus.createFrom;
+const $$createType1 = $models.Status.createFrom;

@@ -6,6 +6,55 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
+export class DownloadStatus {
+    /**
+     * Creates a new DownloadStatus instance.
+     * @param {Partial<DownloadStatus>} [$$source = {}] - The source object to create the DownloadStatus.
+     */
+    constructor($$source = {}) {
+        if (!("state" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["state"] = "";
+        }
+        if (!("output" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["output"] = "";
+        }
+        if (!("error" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["error"] = "";
+        }
+        if (!("logFile" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["logFile"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DownloadStatus instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {DownloadStatus}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DownloadStatus(/** @type {Partial<DownloadStatus>} */($$parsedSource));
+    }
+}
+
 export class Status {
     /**
      * Creates a new Status instance.
