@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/url"
 	"os"
 	"os/exec"
@@ -51,7 +52,7 @@ func (s *AppService) GetDownloadStatus() DownloadStatus {
 	if result.State == "" {
 		result.State = "idle"
 	}
-	result.Output = strings.ToValidUTF8(result.Output, "�")
+	result.Output = strings.ToValidUTF8(result.Output, "・ｽ")
 	return result
 }
 
@@ -175,6 +176,13 @@ func (s *AppService) runJob(operation string, cmd *exec.Cmd, logFile *os.File) {
 	closeErr := logFile.Close()
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	active := ""
+	if closeErr != nil {
+		active = filepath.Base(logFile.Name())
+	}
+	if rotationErr := rotateLogs(s.base, active); rotationErr != nil {
+		log.Printf("log rotation: %v", rotationErr)
+	}
 	if err != nil {
 		s.download.State = "failed"
 		s.download.Error = fmt.Sprintf("yt-dlp: %v", err)

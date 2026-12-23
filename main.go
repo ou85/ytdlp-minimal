@@ -22,6 +22,9 @@ func main() {
 			log.Fatal(err)
 		}
 	}
+	if err := rotateLogs(base, ""); err != nil {
+		log.Printf("log rotation: %v", err)
+	}
 	app := application.New(application.Options{
 		Name:        "YTDLP Minimal",
 		Description: "Minimal yt-dlp desktop client",
