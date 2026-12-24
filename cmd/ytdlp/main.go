@@ -36,7 +36,7 @@ func main() {
 	desktop.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:  "YTDLP Minimal",
 		Width:  800,
-		Height: 600,
+		Height: 480,
 	})
 	if err := desktop.Run(); err != nil {
 		log.Fatal(err)

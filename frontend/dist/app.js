@@ -27,6 +27,8 @@ let connecting = false;
 let versionChecking = false;
 let lastJob = '';
 let jobKind = '';
+let resizeWindowSection = async () => {};
+let resizeReady = Promise.resolve();
 
 function updateControls() {
   const updating = running && jobKind === 'update';
@@ -152,7 +154,7 @@ async function poll() {
   try {
     queue = await withTimeout(api.GetQueue(), 'Download status');
     const s = queue.activity;
-    renderQueue();
+    await renderQueue();
     jobKind = s.operation || jobKind;
     running = s.state === 'running';
     const isUpdate = s.operation === 'update';
@@ -267,12 +269,13 @@ async function changeQueue(action) {
   }
 }
 
-function renderQueue() {
+async function renderQueue() {
   const {active, waiting, limit} = queue;
   const key = JSON.stringify([active, waiting, limit]);
   if (key === queueKey) return;
   queueKey = key;
-  document.querySelector('#download-queue').hidden = !active && !waiting.length;
+  const section = document.querySelector('#download-queue');
+  const visible = !!active || waiting.length > 0;
   document.querySelector('#queue-count').textContent = waiting.length + '/' + limit + ' waiting';
   document.querySelector('#clear-queue').disabled = !waiting.length;
   function row(job, active) {
@@ -306,6 +309,16 @@ function renderQueue() {
   }
   document.querySelector('#active-download').replaceChildren(...(active ? [row(active, true)] : []));
   document.querySelector('#waiting-downloads').replaceChildren(...waiting.map(job => row(job, false)));
+  if (visible !== !section.hidden) {
+    await resizeReady;
+    if (visible) {
+      await resizeWindowSection(section, parseFloat(getComputedStyle(section).height));
+      section.hidden = false;
+    } else {
+      section.hidden = true;
+      await resizeWindowSection(section, 0);
+    }
+  }
 }
 document.querySelector('#clear-queue').addEventListener('click', () => changeQueue(() => api.ClearQueue()));
 
@@ -380,5 +393,9 @@ async function installAccordionResizing() {
     }
     if (change) await nativeWindow.SetSize(size.width, Math.round(size.height + change));
   }
+  resizeWindowSection = (panel, height) => {
+    pending = pending.then(() => resize(panel, height)).catch(console.warn);
+    return pending;
+  };
 }
-installAccordionResizing();
+resizeReady = installAccordionResizing();

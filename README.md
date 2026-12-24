@@ -8,7 +8,10 @@ with yt-dlp. It runs locally and uses FFmpeg and FFprobe for media processing.
 - Choose a maximum video quality from 360p to 2160p or use the best available.
   Formats are Auto, MP4, MKV, WebM and MP3 audio.
 - A FIFO queue runs one download at a time with up to 10 waiting jobs. The queue
-  is held in memory and is cleared when the application exits.
+  is held in memory and is cleared when the application exits. The active job
+  remains visible above a scrollable waiting list. The queue reserves space for
+  two waiting jobs and adjusts the window height when it appears or disappears,
+  subject to the available screen area.
 - Cancel an active download and its child processes using Windows Job Objects,
   remove waiting jobs or clear the waiting queue.
 - Video titles are fetched automatically. Progress, speed and ETA are shown

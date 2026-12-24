@@ -81,9 +81,10 @@ label { display: block; font-weight: 600; margin-bottom: 5px; }
 .status { margin: 12px 0; }
 .status span { overflow-wrap: anywhere; min-width: 0; }
 .status span::before { content: "●"; color: #31a76c; margin-right: 7px; }
-#download-queue { border-top: 1px solid var(--utility-border); padding: 8px 0; }
+#download-queue { height: 221px; border-top: 1px solid var(--utility-border); }
+.queue-heading { height: 40px; }
 .queue-heading button { margin-left: auto; }
-.queue-scroll { max-height: 180px; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; }
+.queue-active { height: 72px; overflow-y: auto; scrollbar-gutter: stable; }
 .queue-row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
 .queue-action { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; color: var(--utility-muted); }
 .queue-action:hover, .queue-action.active-action { color: #dc3545; }
@@ -91,8 +92,8 @@ label { display: block; font-weight: 600; margin-bottom: 5px; }
 .queue-action:disabled { opacity: .5; }
 .queue-label { flex: 1; min-width: 0; }
 .queue-title, .queue-details { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#waiting-downloads { list-style: none; margin: 0; padding: 0; }
-#waiting-downloads:empty { display: none; }
+#waiting-downloads { list-style: none; margin: 0; padding: 0; height: 108px; overflow-y: auto; scrollbar-gutter: stable; }
+#waiting-downloads .queue-row { height: 54px; }
 #progress-row:not([hidden]) { display: flex; align-items: center; gap: 8px; }
 #progress-track { flex: 0 1 260px; min-width: 0; height: 6px; }
 #progress-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
