@@ -5,6 +5,7 @@
   --utility-border: #d9dee5;
   --utility-muted: #626d7a;
   --utility-accent: #2865d8;
+  --queue-hover: #e5edf8;
 }
 [data-bs-theme="dark"] {
   --utility-bg: #202226;
@@ -12,6 +13,7 @@
   --utility-border: #424750;
   --utility-muted: #abb3be;
   --utility-accent: #6599f6;
+  --queue-hover: #303e53;
 }
 html {
   height: 100%;
@@ -86,6 +88,15 @@ label { display: block; font-weight: 600; margin-bottom: 0.4rem; }
 .queue-heading button { margin-left: auto; }
 .queue-active { height: 5.55rem; overflow-y: auto; scrollbar-gutter: stable; }
 .queue-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.15rem; }
+.queue-active:has(#active-download .queue-row),
+#waiting-downloads .queue-row {
+  border-radius: 0.45rem;
+  transition: background-color 120ms ease-in-out;
+}
+.queue-active:has(#active-download .queue-row):is(:hover, :focus-within),
+#waiting-downloads .queue-row:is(:hover, :focus-within) {
+  background-color: var(--queue-hover);
+}
 .queue-action { display: grid; place-items: center; flex: 0 0 2.45rem; width: 2.45rem; height: 2.45rem; padding: 0; border: 0; background: transparent; color: var(--utility-muted); }
 .queue-action:hover, .queue-action.active-action { color: #dc3545; }
 .queue-action:focus-visible { outline: 2px solid var(--utility-accent); outline-offset: 1px; border-radius: 0.3rem; }
