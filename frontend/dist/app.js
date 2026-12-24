@@ -9,8 +9,10 @@ const tools = document.querySelector('#tools');
 const check = document.querySelector('#check');
 const update = document.querySelector('#update');
 const version = document.querySelector('#version');
-const updateResult = document.querySelector('#update-result');
-const updateOutput = document.querySelector('#update-output');
+const refreshStatus = document.querySelector('#refresh-status');
+let activityFile = '';
+let activityTail = '';
+let activityErrorKey = '';
 
 let api;
 let ready = false;
@@ -108,9 +110,10 @@ async function refreshVersion() {
   }
 }
 
-async function refresh() {
+async function refresh(showResult = false) {
   if (connecting) return;
   connecting = true;
+  if (showResult) refreshStatus.textContent = 'Checking...';
   updateControls();
   try {
     if (!api) {
@@ -127,6 +130,7 @@ async function refresh() {
     }
     const s = await withTimeout(api.GetStatus(), 'Tool check');
     renderTools(s);
+    if (showResult) refreshStatus.textContent = ready ? 'All tools ready' : 'Some tools missing';
     if (!starting && !running) result.textContent = ready ? 'Ready to download.' : 'Check the data/tools folder.';
     const versionRefreshed = await poll();
     if (!running && !versionRefreshed) await refreshVersion();
@@ -135,6 +139,7 @@ async function refresh() {
     hasYTDLP = false;
     result.textContent = 'Connection error: ' + describeError(error);
     tools.textContent = 'Unable to check local tools.';
+    if (showResult) refreshStatus.textContent = 'Check failed';
   } finally {
     connecting = false;
     updateControls();
@@ -151,13 +156,8 @@ async function poll() {
     jobKind = s.operation || jobKind;
     running = s.state === 'running';
     const isUpdate = s.operation === 'update';
-    const log = isUpdate ? updateOutput : output;
-    const status = isUpdate ? updateResult : result;
-    if (log.textContent !== s.output) {
-      log.hidden = false;
-      log.textContent = s.output;
-      log.scrollTop = log.scrollHeight;
-    }
+    const status = result;
+    appendActivitySnapshot(s);
     const line = (s.output || '').match(/\[download\]\s+[\d.]+%[^\r\n]*/g)?.at(-1);
     const percentage = line?.match(/([\d.]+)%/)?.[1];
     const progressRow = document.querySelector('#progress-row');
@@ -174,7 +174,7 @@ async function poll() {
     const failure = isUpdate && s.state === 'failed' ? s.logFile : queue.last?.state === 'Failed' ? queue.last.id : '';
     if (failure && failure !== failureKey) {
       failureKey = failure;
-      bootstrap.Collapse.getOrCreateInstance(document.querySelector(isUpdate ? '#tools-panel' : '#activity-panel'), {toggle: false}).show();
+      bootstrap.Collapse.getOrCreateInstance(document.querySelector('#activity-panel'), {toggle: false}).show();
     }
     if (s.state === 'running') status.textContent = isUpdate ? 'Checking for updates...' : (queue.active?.state || 'Downloading') + '...';
     if (s.state === 'done') status.textContent = isUpdate ? 'Update check complete.' : 'Download complete. Check the Downloads folder.';
@@ -189,7 +189,7 @@ async function poll() {
       return true;
     }
   } catch (error) {
-    (jobKind === 'update' ? updateResult : result).textContent = 'Status error: ' + describeError(error);
+    result.textContent = 'Status error: ' + describeError(error);
   } finally {
     polling = false;
     updateControls();
@@ -217,20 +217,19 @@ document.querySelector('#download-form').addEventListener('submit', async event 
 
 format.addEventListener('change', updateFormat);
 
-check.addEventListener('click', refresh);
+check.addEventListener('click', () => refresh(true));
 update.addEventListener('click', async () => {
   if (!api || !hasYTDLP || starting || running || connecting || versionChecking) return;
   jobKind = 'update';
   starting = true;
   updateControls();
-  updateOutput.hidden = true;
-  updateOutput.textContent = '';
-  updateResult.textContent = 'Starting yt-dlp updater...';
+  bootstrap.Collapse.getOrCreateInstance(document.querySelector('#activity-panel'), {toggle: false}).show();
+  appendActivity('Starting yt-dlp updater...\n');
   try {
     await withTimeout(api.StartUpdate(), 'Start update');
     running = true;
   } catch (error) {
-    updateResult.textContent = 'Unable to start update: ' + describeError(error);
+    appendActivity('Unable to start update: ' + describeError(error) + '\n');
   } finally {
     starting = false;
     updateControls();
@@ -309,3 +308,77 @@ function renderQueue() {
   document.querySelector('#waiting-downloads').replaceChildren(...waiting.map(job => row(job, false)));
 }
 document.querySelector('#clear-queue').addEventListener('click', () => changeQueue(() => api.ClearQueue()));
+
+function appendActivity(text) {
+  output.append(document.createTextNode(text));
+  output.scrollTop = output.scrollHeight;
+}
+
+function appendActivitySnapshot(status) {
+  if (!status.logFile) return;
+  if (activityFile !== status.logFile) {
+    activityFile = status.logFile;
+    activityTail = '';
+    appendActivity('\n--- ' + (status.operation === 'update' ? 'yt-dlp update' : 'Download') + ' ---\n');
+  }
+  const next = status.output || '';
+  if (next !== activityTail) {
+    let overlap = Math.min(activityTail.length, next.length);
+    while (overlap > 0 && !activityTail.endsWith(next.slice(0, overlap))) overlap--;
+    appendActivity(next.slice(overlap));
+    activityTail = next;
+  }
+  const errorKey = status.logFile + ':' + status.error;
+  if (status.state === 'failed' && status.error && errorKey !== activityErrorKey) {
+    activityErrorKey = errorKey;
+    appendActivity('\nError: ' + status.error + '\n');
+  }
+}
+
+// Resize only when an accordion changes state. Window dimensions and Wails
+// screen work areas use logical coordinates, as do CSS pixel measurements.
+async function installAccordionResizing() {
+  let nativeWindow;
+  try {
+    ({ Window: nativeWindow } = await import('/wails/runtime.js'));
+  } catch (error) {
+    console.warn('Window resizing unavailable:', error);
+    return;
+  }
+
+  const growth = new Map();
+  let pending = Promise.resolve();
+
+  for (const panel of document.querySelectorAll('.accordion-collapse')) {
+    panel.addEventListener('shown.bs.collapse', () => {
+      const height = Math.ceil(panel.getBoundingClientRect().height);
+      pending = pending.then(() => resize(panel, height)).catch(console.warn);
+    });
+    panel.addEventListener('hidden.bs.collapse', () => {
+      pending = pending.then(() => resize(panel, 0)).catch(console.warn);
+    });
+  }
+
+  async function resize(panel, requestedGrowth) {
+    if (await nativeWindow.IsMaximised() || await nativeWindow.IsFullscreen()) {
+      growth.set(panel, 0);
+      return;
+    }
+    const [size, position, screen] = await Promise.all([
+      nativeWindow.Size(), nativeWindow.Position(), nativeWindow.GetScreen(),
+    ]);
+    if (!screen?.WorkArea) return;
+    const previous = growth.get(panel) || 0;
+    let change;
+    if (requestedGrowth) {
+      const available = Math.max(0, screen.WorkArea.Y + screen.WorkArea.Height - position.y - size.height);
+      change = Math.min(requestedGrowth, available);
+      growth.set(panel, change);
+    } else {
+      change = -Math.min(previous, Math.max(0, size.height - 100));
+      growth.delete(panel);
+    }
+    if (change) await nativeWindow.SetSize(size.width, Math.round(size.height + change));
+  }
+}
+installAccordionResizing();

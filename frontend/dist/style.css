@@ -114,3 +114,9 @@ pre { max-height: 145px; overflow: auto; white-space: pre-wrap; overflow-wrap: a
   .download-action { flex: 0 0 100%; }
   .download-action button { width: 100%; }
 }
+
+#output { box-sizing: content-box; height: 11.2em; max-height: none; margin: 0; overflow-y: auto; }
+.tool-status-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+#version { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#refresh-status { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.accordion-collapse.collapsing { transition: none; }

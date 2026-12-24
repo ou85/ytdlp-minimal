@@ -91,13 +91,11 @@
           <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#tools-panel" aria-expanded="false" aria-controls="tools-panel"><span>Local tools</span><span id="tool-count" class="ms-auto">Checking...</span></button></h2>
           <div id="tools-panel" class="accordion-collapse collapse"><div class="accordion-body">
             <div id="tools">Checking...</div>
-            <p id="version" class="hint">yt-dlp version: checking...</p>
+            <div class="tool-status-line"><p id="version" class="hint">yt-dlp version: checking...</p><span id="refresh-status" class="hint" role="status"></span></div>
             <div class="d-flex gap-2 flex-wrap">
               <button id="update" type="button" class="btn btn-primary btn-sm" disabled>Update yt-dlp</button>
               <button id="check" type="button" class="btn btn-outline-secondary btn-sm">Refresh status</button>
             </div>
-            <p id="update-result" role="status"></p>
-            <pre id="update-output" aria-label="Update log" hidden></pre>
           </div></div>
         </div>
       </div>
