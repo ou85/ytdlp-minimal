@@ -163,7 +163,8 @@ async function poll() {
     if (!progressRow.hidden) {
       const speed = line.match(/\bat\s+(\S+\/s)\b/)?.[1];
       const eta = line.match(/\bETA\s+([\d:]+)/)?.[1];
-      document.querySelector('#progress').value = Number(percentage);
+      document.querySelector('#progress').style.width = percentage + '%';
+      document.querySelector('#progress-track').setAttribute('aria-valuenow', percentage);
       const detail = document.querySelector('#progress-detail');
       const stats = [percentage + '%', speed, eta && 'ETA ' + eta].filter(Boolean).join(' · ');
       detail.textContent = detail.title = stats;
@@ -171,7 +172,7 @@ async function poll() {
     const failure = isUpdate && s.state === 'failed' ? s.logFile : queue.last?.state === 'Failed' ? queue.last.id : '';
     if (failure && failure !== failureKey) {
       failureKey = failure;
-      document.querySelector(isUpdate ? '#local-tools' : '#activity').open = true;
+      bootstrap.Collapse.getOrCreateInstance(document.querySelector(isUpdate ? '#tools-panel' : '#activity-panel'), {toggle: false}).show();
     }
     if (s.state === 'running') status.textContent = isUpdate ? 'Checking for updates...' : (queue.active?.state || 'Downloading') + '...';
     if (s.state === 'done') status.textContent = isUpdate ? 'Update check complete.' : 'Download complete. Check the Downloads folder.';
@@ -241,6 +242,7 @@ setInterval(() => { if (running || queue.active) poll(); }, 500);
 let settingsSaveQueue = Promise.resolve();
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.bsTheme = theme;
   document.querySelectorAll('[data-theme-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme)));
 }
 function saveSettings() {
@@ -288,7 +290,7 @@ function renderQueue() {
     label.append(title, details);
     const cancel = document.createElement('button');
     cancel.type = 'button';
-    cancel.className = 'secondary';
+    cancel.className = 'btn btn-outline-secondary btn-sm ms-auto';
     cancel.textContent = active ? 'Cancel' : 'Remove';
     cancel.disabled = job.state === 'Cancelling';
     cancel.addEventListener('click', () => changeQueue(() => api.CancelDownload(job.id)));
