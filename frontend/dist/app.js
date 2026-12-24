@@ -312,7 +312,15 @@ async function renderQueue() {
   if (visible !== !section.hidden) {
     await resizeReady;
     if (visible) {
-      await resizeWindowSection(section, parseFloat(getComputedStyle(section).height));
+      // Measure the section out of flow before revealing it, so resizing the
+      // native window does not briefly introduce a page scrollbar.
+      const measurement = section.cloneNode(true);
+      measurement.hidden = false;
+      measurement.style.cssText = 'position: fixed; visibility: hidden; top: 0; left: 0; width: ' + section.parentElement.clientWidth + 'px';
+      section.parentElement.append(measurement);
+      const height = measurement.getBoundingClientRect().height;
+      measurement.remove();
+      await resizeWindowSection(section, height);
       section.hidden = false;
     } else {
       section.hidden = true;
